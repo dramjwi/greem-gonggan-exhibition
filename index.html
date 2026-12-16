@@ -106,12 +106,24 @@
     border-left: 1px solid var(--line); backdrop-filter: blur(14px); padding: 72px 40px 32px; display: flex; flex-direction: column;
     transform: translateX(100%); transition: transform 0.55s cubic-bezier(.2,.7,.2,1); }
   #info.on { transform: none; }
+  #info-content { display: contents; }
   #info .count { font-size: 12px; letter-spacing: 0.2em; color: var(--accent); }
   #info h2 { font-size: 30px; font-weight: 700; margin-top: 18px; line-height: 1.25; }
   #info .artist { font-size: 17px; margin-top: 10px; }
   #info .meta { margin-top: 26px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
     font-size: 13.5px; color: var(--ink-dim); line-height: 2; }
   #info .desc { margin-top: 26px; font-size: 15px; line-height: 1.95; color: rgba(242,239,232,0.86); flex: 1; overflow: auto; font-weight: 300; white-space: pre-line; }
+  #info-read { display: none; }
+  #description-dialog { position: fixed; inset: 0; width: 100%; height: 100%; height: 100dvh;
+    max-width: none; max-height: none; border: 0; margin: 0; background: #171f31; color: var(--ink); }
+  #description-dialog[open] { display: flex; flex-direction: column; }
+  .description-toolbar { display: flex; justify-content: flex-end; padding: 14px 20px;
+    padding-top: max(14px, env(safe-area-inset-top)); border-bottom: 1px solid var(--line); }
+  .description-toolbar button { min-height: 44px; padding: 0 14px; }
+  .description-page { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y;
+    padding: 24px clamp(20px, 6vw, 48px) max(28px, env(safe-area-inset-bottom)); }
+  .description-page h2 { font-size: clamp(24px, 6vw, 32px); line-height: 1.2; }
+  .description-page p { margin-top: 20px; font-size: 16px; line-height: 1.9; white-space: pre-line; word-break: keep-all; }
   #info .nav { display: flex; gap: 10px; margin-top: 24px; }
   #info .nav button { flex: 1; padding: 13px 0; border: 1px solid var(--line); font-size: 13px; letter-spacing: 0.06em; transition: background 0.2s; }
   #info .nav button:hover { background: rgba(242,239,232,0.1); }
@@ -134,10 +146,19 @@
     body.focus #topbar .tb-actions, body.focus #list { margin-right: 0; }
     #info { top: auto; left: 0; width: auto; height: 46vh; padding: 28px 24px 20px; border-left: 0; border-top: 1px solid var(--line);
       transform: translateY(100%); }
+    #info.long-description { height: 56vh; height: 56dvh; padding-top: 20px; }
+    #info.long-description.has-reading-view { height: 46vh; height: 46dvh; }
+    #info.long-description.has-reading-view .desc { display: none; }
+    #info.long-description.has-reading-view #info-read { display: block; flex-shrink: 0;
+      min-height: 44px; margin-top: 12px; background: var(--accent); color: #171f31; font-weight: 700; }
     #info h2 { font-size: 23px; margin-top: 10px; }
+    #info.long-description .artist { margin-top: 6px; }
     #info .meta { margin-top: 14px; padding: 10px 0; }
-    #info .desc { margin-top: 14px; font-size: 14px; }
-    #info .close { top: 14px; right: 14px; }
+    #info-content { display: block; flex: 1 1 auto; min-height: 0; overflow-y: auto;
+      overscroll-behavior: contain; touch-action: pan-y; }
+    #info .desc { margin-top: 14px; font-size: 14px; line-height: 1.7; overflow: visible; }
+    #info .nav { flex-shrink: 0; margin-top: 12px; }
+    #info .close { top: 14px; right: 14px; z-index: 1; background: #1a1d24; }
     .tb-title { display: none; }
     #help { display: none; }
   }
@@ -202,16 +223,28 @@
 <!-- 작품 설명 -->
 <aside id="info" aria-hidden="true">
   <button class="close" id="info-close" aria-label="닫기">×</button>
-  <div class="count" id="info-count"></div>
-  <h2 id="info-title"></h2>
-  <div class="artist" id="info-artist"></div>
-  <div class="meta" id="info-meta"></div>
-  <p class="desc" id="info-desc"></p>
+  <div id="info-content">
+    <div class="count" id="info-count"></div>
+    <h2 id="info-title"></h2>
+    <div class="artist" id="info-artist"></div>
+    <div class="meta" id="info-meta"></div>
+    <p class="desc" id="info-desc"></p>
+  </div>
+  <button id="info-read" type="button">설명 전체 보기</button>
   <div class="nav">
     <button id="info-prev">← 이전 작품</button>
     <button id="info-next">다음 작품 →</button>
   </div>
 </aside>
+<dialog id="description-dialog" aria-labelledby="description-title">
+  <div class="description-toolbar">
+    <form method="dialog"><button type="submit" autofocus>작품으로 돌아가기</button></form>
+  </div>
+  <div class="description-page" id="description-page">
+    <h2 id="description-title"></h2>
+    <p id="description-text"></p>
+  </div>
+</dialog>
 
 <script src="config.js?v=37"></script>
 <script type="importmap">
@@ -734,7 +767,9 @@ function focusArt(i) {
   const it = artItems[i];
   const fov = THREE.MathUtils.degToRad(WALK_FOV);
   const panelW = isWide() ? 400 : 0;
-  const viewH = isWide() ? window.innerHeight : window.innerHeight * 0.54;
+  const info = $("info");
+  info.classList.toggle("long-description", (it.art.description || "").length > 230);
+  const viewH = isWide() ? window.innerHeight : Math.max(1, window.innerHeight - info.offsetHeight);
   const effAspect = (window.innerWidth - panelW) / viewH;
   const fitH = (it.h + 0.5) / 2 / Math.tan(fov / 2) * (window.innerHeight / viewH);
   const fitW = (it.w + 0.7) / 2 / (Math.tan(fov / 2) * effAspect) * (window.innerHeight / viewH);
@@ -821,6 +856,7 @@ canvas.addEventListener("wheel", e => {
 window.addEventListener("keydown", e => {
   if (!started) return;
   keys[e.code] = true;
+  if (document.getElementById("description-dialog").open) return;
   if (e.code === "Escape") { if (focused >= 0) unfocus(); else toggleList(false); }
   if (focused >= 0 && (e.code === "ArrowRight" || e.code === "KeyD")) focusArt((focused + 1) % artItems.length);
   if (focused >= 0 && (e.code === "ArrowLeft" || e.code === "KeyA")) focusArt((focused - 1 + artItems.length) % artItems.length);
@@ -894,11 +930,23 @@ function showInfo(i) {
     $("info-meta").appendChild(detail);
   }
   $("info-desc").textContent = a.description || "";
+  $("info-content").scrollTop = 0;
+  $("info-desc").scrollTop = 0;
   $("info").classList.add("on"); $("info").setAttribute("aria-hidden", "false");
   $("help").classList.remove("on");
   document.body.classList.add("focus");
 }
 function hideInfo() { document.body.classList.remove("focus"); $("info").classList.remove("on"); $("info").setAttribute("aria-hidden", "true"); $("help").classList.add("on"); }
+const descriptionDialog = $("description-dialog");
+if (typeof descriptionDialog.showModal === "function") {
+  $("info").classList.add("has-reading-view");
+  $("info-read").onclick = () => {
+    $("description-title").textContent = $("info-title").textContent;
+    $("description-text").textContent = $("info-desc").textContent;
+    descriptionDialog.showModal();
+    $("description-page").scrollTop = 0;
+  };
+}
 $("info-close").onclick = unfocus;
 $("info-next").onclick = () => focusArt((focused + 1) % artItems.length);
 $("info-prev").onclick = () => focusArt((focused - 1 + artItems.length) % artItems.length);
@@ -1097,7 +1145,7 @@ function tick() {
   const W = window.innerWidth, H = window.innerHeight;
   if (viewShift > 0.001) {
     if (isWide()) camera.setViewOffset(W, H, 200 * viewShift, 0, W, H);
-    else camera.setViewOffset(W, H, 0, H * 0.23 * viewShift, W, H);
+    else camera.setViewOffset(W, H, 0, $("info").offsetHeight * 0.5 * viewShift, W, H);
   } else camera.clearViewOffset();
 
   camera.position.set(view.x, view.y, view.z);
