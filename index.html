@@ -142,7 +142,6 @@
     #info-content { display: block; flex: 1 1 auto; min-height: 0; overflow-y: auto;
       overscroll-behavior: contain; touch-action: pan-y; }
     #info .desc { margin-top: 14px; font-size: 14px; line-height: 1.7; overflow: visible; }
-    #info .desc .keep-ending { white-space: nowrap; }
     #info .nav { flex-shrink: 0; margin-top: 12px; }
     #info .close { top: 14px; right: 14px; z-index: 1; background: #1a1d24; }
     .tb-title { display: none; }
@@ -221,7 +220,7 @@
     <button id="info-next">다음 작품 →</button>
   </div>
 </aside>
-<script src="config.js?v=37"></script>
+<script src="config.js?v=38"></script>
 <script type="importmap">
   { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }
 </script>
@@ -903,17 +902,7 @@ function showInfo(i) {
     detail.textContent = value;
     $("info-meta").appendChild(detail);
   }
-  const description = $("info-desc");
-  const text = a.description || "";
-  const ending = text.match(/\S+\^\^$/u);
-  description.textContent = text;
-  if (ending) {
-    const keepEnding = document.createElement("span");
-    keepEnding.className = "keep-ending";
-    keepEnding.textContent = ending[0];
-    description.textContent = text.slice(0, ending.index);
-    description.append(keepEnding);
-  }
+  $("info-desc").textContent = a.description || "";
   $("info-content").scrollTop = 0;
   $("info-desc").scrollTop = 0;
   $("info").classList.add("on"); $("info").setAttribute("aria-hidden", "false");
