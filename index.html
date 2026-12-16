@@ -70,9 +70,13 @@
   #topbar > * { pointer-events: auto; }
   .tb-left { display: flex; align-items: center; gap: 18px; }
   .tb-left .logo { font-size: 14px; gap: 9px; }
+  .tb-logo-image { display: block; width: clamp(90px, 29vw, 156px); height: 34px; background: #92969e;
+    -webkit-mask: var(--logo-image) center / 100% auto no-repeat;
+    mask: var(--logo-image) center / 100% auto no-repeat; }
   .tb-left .logo-mark { width: 20px; height: 20px; }
   .tb-left .logo-mark::after { inset: 4px; }
   .tb-title { font-size: 14px; color: var(--ink-dim); padding-left: 18px; border-left: 1px solid var(--line); }
+  .tb-actions { display: flex; gap: 8px; }
   .tb-btn { padding: 9px 16px; font-size: 13px; border: 1px solid var(--line); background: rgba(20,24,26,0.55); backdrop-filter: blur(6px);
     letter-spacing: 0.06em; transition: background 0.2s; }
   .tb-btn:hover { background: rgba(242,239,232,0.12); }
@@ -107,16 +111,18 @@
   #info .artist { font-size: 17px; margin-top: 10px; }
   #info .meta { margin-top: 26px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
     font-size: 13.5px; color: var(--ink-dim); line-height: 2; }
-  #info .desc { margin-top: 26px; font-size: 15px; line-height: 1.95; color: rgba(242,239,232,0.86); flex: 1; overflow: auto; font-weight: 300; }
+  #info .desc { margin-top: 26px; font-size: 15px; line-height: 1.95; color: rgba(242,239,232,0.86); flex: 1; overflow: auto; font-weight: 300; white-space: pre-line; }
   #info .nav { display: flex; gap: 10px; margin-top: 24px; }
   #info .nav button { flex: 1; padding: 13px 0; border: 1px solid var(--line); font-size: 13px; letter-spacing: 0.06em; transition: background 0.2s; }
   #info .nav button:hover { background: rgba(242,239,232,0.1); }
   #info .close { position: absolute; top: 22px; right: 24px; width: 36px; height: 36px; font-size: 22px; line-height: 1; color: var(--ink-dim); }
   #info .close:hover { color: var(--ink); }
 
-  #topbar .tb-btn, #list { transition: margin 0.55s cubic-bezier(.2,.7,.2,1), opacity 0.25s, transform 0.25s, background 0.2s; }
-  body.focus #topbar .tb-btn, body.focus #list { margin-right: 400px; }
+  #topbar .tb-actions, #list { transition: margin 0.55s cubic-bezier(.2,.7,.2,1), opacity 0.25s, transform 0.25s, background 0.2s; }
+  body.focus #topbar .tb-actions, body.focus #list { margin-right: 400px; }
+  #list .t, #info-title { font-style: italic; }
   @media (max-width: 480px) {
+    .tb-btn { padding-inline: 10px; }
     .ex-title { font-size: clamp(25px, 7.8vw, 34px); }
     #intro-main { padding-bottom: 16px; }
     .ex-sub.spacer { margin-top: 4px; }
@@ -125,7 +131,7 @@
     .ex-mobile-break { display: initial; }
   }
   @media (max-width: 900px) {
-    body.focus #topbar .tb-btn, body.focus #list { margin-right: 0; }
+    body.focus #topbar .tb-actions, body.focus #list { margin-right: 0; }
     #info { top: auto; left: 0; width: auto; height: 46vh; padding: 28px 24px 20px; border-left: 0; border-top: 1px solid var(--line);
       transform: translateY(100%); }
     #info h2 { font-size: 23px; margin-top: 10px; }
@@ -179,8 +185,12 @@
     <div class="logo" id="tb-logo"></div>
     <div class="tb-title" id="tb-title"></div>
   </div>
-  <button class="tb-btn" id="list-btn">작품 목록</button>
+  <div class="tb-actions">
+    <button class="tb-btn" id="gallery-music-btn" aria-pressed="false" hidden>음악 켜기</button>
+    <button class="tb-btn" id="list-btn">작품 목록</button>
+  </div>
 </header>
+<audio id="gallery-music" preload="none" loop></audio>
 <nav id="list"></nav>
 
 <div id="help">
@@ -203,7 +213,7 @@
   </div>
 </aside>
 
-<script src="config.js?v=3"></script>
+<script src="config.js?v=37"></script>
 <script type="importmap">
   { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }
 </script>
@@ -237,7 +247,9 @@ const ROOM_H = 4.2;        // 천장 높이
 const SPACING = 4.4;       // 같은 벽 작품 간격
 const EYE = 1.6;           // 눈높이
 const ART_Y = 1.6;         // 작품 중심 높이
-const sideArts = ARTS.length - 1;               // 양쪽 벽 작품 수 (마지막은 정면 벽)
+const preferredBackArt = ARTS.findIndex(art => art.backWall);
+const backArtIndex = preferredBackArt >= 0 ? preferredBackArt : ARTS.length - 1;
+const sideArts = ARTS.length - 1;               // 정면 벽 작품을 제외한 수
 const rows = Math.max(1, Math.ceil(sideArts / 2));
 const ROOM_D = 8 + (rows - 1) * SPACING;        // 깊이
 const Z_FRONT = ROOM_D / 2;                      // 입구 쪽 벽
@@ -265,9 +277,21 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0c0d0e);
 
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.05, 100);
+const WALK_FOV = 60;
+const camera = new THREE.PerspectiveCamera(WALK_FOV, window.innerWidth / window.innerHeight, 0.05, 100);
 camera.rotation.order = "YXZ";
-const view = { x: 0, z: Z_FRONT - 1.2, y: EYE, yaw: 0, pitch: 0 };
+function entranceView() {
+  const narrow = camera.aspect < 0.8;
+  const phone = camera.aspect < 0.58;
+  return {
+    x: phone ? 3.15 : narrow ? 2.5 : 1.55,
+    z: Z_FRONT - Math.min(phone ? 14.6 : narrow ? 10.7 : 7.1, ROOM_D - 0.8),
+    y: EYE,
+    yaw: Math.PI - (phone ? 0.17 : narrow ? 0.11 : -0.24),
+    pitch: 0.015
+  };
+}
+const view = entranceView();
 
 const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
@@ -472,13 +496,14 @@ function makeLabel(art, idx) {
   const g = cv.getContext("2d");
   g.fillStyle = "#ece8df"; g.fillRect(0, 0, 512, 320);
   g.fillStyle = "#1d1d1d"; g.textBaseline = "top";
-  g.font = "600 40px Pretendard, 'Malgun Gothic', sans-serif"; wrapText(g, art.title || "", 30, 30, 452, 48);
+  g.font = "italic 600 40px Pretendard, 'Malgun Gothic', sans-serif";
+  wrapText(g, art.title || "", 30, 30, 452, 48);
   g.font = "400 30px Pretendard, 'Malgun Gothic', sans-serif"; g.fillText(art.artist || "", 30, 128);
   g.fillStyle = "#555"; g.font = "400 24px Pretendard, 'Malgun Gothic', sans-serif";
-  g.fillText([art.year, art.medium].filter(Boolean).join(", "), 30, 180);
+  g.fillText(art.medium || "", 30, 180);
   g.fillText(art.size || "", 30, 216);
   g.fillStyle = "#9c7a3c"; g.fillText(String(idx + 1).padStart(2, "0"), 30, 266);
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.15), new THREE.MeshStandardMaterial({ map: canvasTex(cv), roughness: 0.9 }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.3625, 0.225), new THREE.MeshStandardMaterial({ map: canvasTex(cv), roughness: 0.9 }));
   return m;
 }
 
@@ -494,7 +519,7 @@ function buildFrame(item) {
   item.picture.scale.set(w, h, 1);
   if (!spec) return;
   const mat = new THREE.MeshStandardMaterial({ color: spec.color, metalness: spec.metal, roughness: spec.rough });
-  const fw = spec.w, fd = spec.d, pad = spec.mat;
+  const fw = spec.w, fd = spec.d, pad = art.matPadding ?? spec.mat;
   if (pad > 0) {
     const passe = new THREE.Mesh(new THREE.PlaneGeometry(w + pad * 2, h + pad * 2), new THREE.MeshStandardMaterial({ color: 0xf1ede4, roughness: 0.95 }));
     passe.position.z = 0.02; fg.add(passe); item.picture.position.z = 0.024;
@@ -508,21 +533,25 @@ function buildFrame(item) {
   // 그림 두께 (벽에서 살짝 떠 보이게)
   const back = new THREE.Mesh(new THREE.BoxGeometry(W, H, 0.03), new THREE.MeshStandardMaterial({ color: 0x1a1a1a }));
   back.position.z = -0.005; back.castShadow = true; fg.add(back);
-  item.label.position.set(W / 2 + fw + 0.32, -0.12, 0.002);
+  item.label.position.set(W / 2 + fw + 0.35625, -0.38, 0.002);
 }
 
 const texLoader = new THREE.TextureLoader();
 const sideSpots = [];
 
 ARTS.forEach((art, i) => {
-  const isBack = i === ARTS.length - 1;
+  const isBack = i === backArtIndex;
   let pos, normal;
   if (isBack) {
-    pos = new THREE.Vector3(0, ART_Y + 0.1, Z_BACK + 0.02); normal = new THREE.Vector3(0, 0, 1);
+    const centerY = art.centerOnWall ? ROOM_H / 2 : ART_Y + 0.1;
+    pos = new THREE.Vector3(0, centerY, Z_BACK + 0.02);
+    normal = new THREE.Vector3(0, 0, 1);
   } else {
-    const row = Math.floor(i / 2), left = i % 2 === 0;
-    const z = Z_FRONT - 3.6 - row * SPACING - (left ? 0 : SPACING * 0.0);
-    pos = new THREE.Vector3(left ? -ROOM_W / 2 + 0.02 : ROOM_W / 2 - 0.02, ART_Y, z);
+    const sideIndex = i > backArtIndex ? i - 1 : i;
+    const row = Math.floor(sideIndex / 2), left = sideIndex % 2 === 0;
+    const z = Z_FRONT - 3.6 - row * SPACING;
+    const centerY = ROOM_H / 2;
+    pos = new THREE.Vector3(left ? -ROOM_W / 2 + 0.02 : ROOM_W / 2 - 0.02, centerY, z);
     normal = new THREE.Vector3(left ? 1 : -1, 0, 0);
   }
   const group = new THREE.Group();
@@ -544,6 +573,11 @@ ARTS.forEach((art, i) => {
   buildFrame(item);
 
   const setSample = () => {
+    if (art.blankUntilImage) {
+      mat.color.set("#dad5cb");
+      mat.needsUpdate = true;
+      return;
+    }
     const px = 1024, ratio = item.h / item.w;
     const t = canvasTex(paintSample(art, px, Math.round(px * ratio)));
     mat.map = t; mat.needsUpdate = true;
@@ -552,24 +586,51 @@ ARTS.forEach((art, i) => {
     texLoader.load(art.image, tex => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
       if (!art.height) { item.h = item.w * tex.image.height / tex.image.width; buildFrame(item); }
-      mat.map = tex; mat.needsUpdate = true;
+      const image = tex.image;
+      if (!isBack && art.height && Math.abs(image.width / image.height - item.w / item.h) > 0.001) {
+        const mount = document.createElement("canvas");
+        mount.width = 1600;
+        mount.height = Math.round(mount.width * item.h / item.w);
+        const context = mount.getContext("2d");
+        const scale = Math.min(mount.width / image.width, mount.height / image.height);
+        const width = image.width * scale;
+        const height = image.height * scale;
+        context.fillStyle = "#f1ede4";
+        context.fillRect(0, 0, mount.width, mount.height);
+        context.drawImage(image, (mount.width - width) / 2, (mount.height - height) / 2, width, height);
+        mat.map = canvasTex(mount);
+        tex.dispose();
+      } else {
+        mat.map = tex;
+      }
+      mat.needsUpdate = true;
     }, undefined, () => { console.warn("이미지를 불러오지 못했습니다:", art.image, "→ 샘플 그림으로 대체"); setSample(); });
   } else setSample();
 
-  // 작품 스팟 조명 (레일에서 비춤)
-  const spot = new THREE.SpotLight(0xfff1dc, 26 * THEME.spotIntensity, 0, 0.36, 0.55, 1.6);
-  const lp = pos.clone().add(normal.clone().multiplyScalar(isBack ? 1.9 : 1.7)); lp.y = ROOM_H - 0.18;
-  spot.position.copy(lp);
-  spot.target.position.copy(pos).add(new THREE.Vector3(0, -0.15, 0));
-  spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0004; spot.shadow.radius = 4;
-  scene.add(spot, spot.target); sideSpots.push(spot);
-  // 조명기구 모양
-  const fix = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.2, 16), metalMat);
-  body.rotation.x = Math.PI / 2; fix.add(body);
-  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.055, 16), new THREE.MeshBasicMaterial({ color: 0xfff3dd }));
-  lens.position.z = 0.101; fix.add(lens);
-  fix.position.copy(lp); fix.position.y += 0.04; fix.lookAt(spot.target.position); room.add(fix);
+  // 큰 작품은 레일의 조명을 좌우로 나눠 화면 전체를 비춘다.
+  const spread = art.wideLighting ? [-1.9, 0, 1.9] : [0];
+  for (const offset of spread) {
+    const intensity = art.wideLighting ? 12 : 22;
+    const angle = art.wideLighting ? 0.82 : 0.68;
+    const penumbra = art.wideLighting ? 0.9 : 0.88;
+    const spot = new THREE.SpotLight(0xfff1dc, intensity * THEME.spotIntensity, 0, angle, penumbra, 1.6);
+    const lp = pos.clone().addScaledVector(normal, isBack ? 1.9 : 1.7);
+    lp.x += offset * normal.z;
+    lp.z -= offset * normal.x;
+    lp.y = ROOM_H - 0.18;
+    spot.position.copy(lp);
+    spot.target.position.copy(pos).add(new THREE.Vector3(offset * normal.z, art.wideLighting ? -0.6 : -0.15, -offset * normal.x));
+    spot.castShadow = offset === 0;
+    spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0004; spot.shadow.radius = 4;
+    scene.add(spot, spot.target); sideSpots.push(spot);
+
+    const fix = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.2, 16), metalMat);
+    body.rotation.x = Math.PI / 2; fix.add(body);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.055, 16), new THREE.MeshBasicMaterial({ color: 0xfff3dd }));
+    lens.position.z = 0.101; fix.add(lens);
+    fix.position.copy(lp); fix.position.y += 0.04; fix.lookAt(spot.target.position); room.add(fix);
+  }
 });
 
 /* =========================================================
@@ -578,15 +639,60 @@ ARTS.forEach((art, i) => {
 (function titleWall() {
   const cv = document.createElement("canvas"); cv.width = 2048; cv.height = 1024;
   const g = cv.getContext("2d"); g.clearRect(0, 0, 2048, 1024);
-  g.fillStyle = "#ece6d8"; g.textBaseline = "top";
-  g.font = "500 54px Pretendard, 'Malgun Gothic', sans-serif"; g.fillText((CFG.logo || "").split("").join(" "), 120, 120);
+  const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+  g.textBaseline = "top";
+  g.fillStyle = "#fff";
+  g.font = "700 54px Pretendard, 'Malgun Gothic', sans-serif"; g.fillText((CFG.logo || "").split("").join(" "), 120, 150);
+  g.fillStyle = "#ece6d8";
   g.font = "700 170px Pretendard, 'Malgun Gothic', sans-serif"; g.fillText(EX.title || "", 110, 260);
-  g.fillStyle = "rgba(236,230,216,0.7)";
-  g.font = "300 54px Pretendard, 'Malgun Gothic', sans-serif"; g.fillText(EX.subtitle || "", 120, 470);
+  g.fillStyle = accent;
+  g.font = "700 54px Pretendard, 'Malgun Gothic', sans-serif"; g.fillText(EX.subtitle || "", 120, 470);
   g.font = "400 44px Pretendard, 'Malgun Gothic', sans-serif"; g.fillText(EX.period || "", 120, 560);
-  g.font = "300 38px Pretendard, 'Malgun Gothic', sans-serif"; wrapText(g, EX.description || "", 120, 680, 1800, 62);
+  g.fillStyle = "rgba(236,230,216,0.7)";
+  const descriptionY = 680;
+  const descriptionLineHeight = 62;
+  g.font = "300 38px Pretendard, 'Malgun Gothic', sans-serif";
+  const descriptionLines = wrapText(g, EX.wallDescription ?? EX.description ?? "", 120, descriptionY, 1800, descriptionLineHeight);
+  if (EX.wallDescriptionEmphasis) {
+    g.font = "700 38px Pretendard, 'Malgun Gothic', sans-serif";
+    wrapText(g, EX.wallDescriptionEmphasis, 120, descriptionY + descriptionLines * descriptionLineHeight, 1800, descriptionLineHeight);
+  }
   const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 3), new THREE.MeshStandardMaterial({ map: canvasTex(cv), transparent: true, roughness: 1 }));
-  m.position.set(0, 2.15, Z_FRONT - 0.02); m.rotation.y = Math.PI; scene.add(m);
+  m.position.set(0, 2.50, Z_FRONT - 0.02); m.rotation.y = Math.PI; scene.add(m);
+
+  const parkCanvas = document.getElementById("intro-park");
+  const skyCanvas = document.getElementById("intro-sky");
+  const silhouetteColor = getComputedStyle(document.getElementById("intro-scene")).color;
+  drawAmusementPark(parkCanvas, skyCanvas, silhouetteColor);
+  const muralCanvas = document.createElement("canvas");
+  muralCanvas.width = 1750;
+  muralCanvas.height = 460;
+  const mural = muralCanvas.getContext("2d");
+  // 양쪽 놀이기구를 원래 비율로 그리고, 가운데를 수평 레일로 연결한다.
+  mural.drawImage(parkCanvas, 0, 0, 520, 400, 0, 60, 520, 400);
+  mural.drawImage(parkCanvas, 520, 0, 480, 400, 1110, 60, 480, 400);
+  mural.fillStyle = mural.strokeStyle = silhouetteColor;
+  mural.fillRect(520, 449, 590, 11);
+  mural.fillRect(1590, 449, 160, 11);
+  const centralTrack = new Path2D("M520 427 H1110");
+  mural.lineWidth = 5;
+  mural.stroke(centralTrack);
+  mural.lineWidth = 2.5;
+  mural.stroke(new Path2D("M520 436 H1110"));
+  for (let x = 550; x < 1110; x += 55) mural.fillRect(x, 427, 3, 23);
+  mural.drawImage(skyCanvas, 1135, 0, 220, 189);
+  mural.globalCompositeOperation = "source-in";
+  mural.fillStyle = "#3f4b5e";
+  mural.fillRect(0, 0, muralCanvas.width, muralCanvas.height);
+  const muralWidth = ROOM_W - 0.06;
+  const muralHeight = muralWidth * muralCanvas.height / muralCanvas.width;
+  const muralMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(muralWidth, muralHeight),
+    new THREE.MeshBasicMaterial({ map: canvasTex(muralCanvas), transparent: true, opacity: 0.66, depthWrite: false })
+  );
+  muralMesh.position.set(0, muralHeight / 2 + 0.08, Z_FRONT - 0.025);
+  muralMesh.rotation.y = Math.PI;
+  scene.add(muralMesh);
   const wash = new THREE.SpotLight(0xfff1dc, 18 * THEME.spotIntensity, 0, 0.7, 0.8, 1.6);
   wash.position.set(0, ROOM_H - 0.2, Z_FRONT - 2.2); wash.target.position.set(0, 2, Z_FRONT); scene.add(wash, wash.target);
 })();
@@ -621,13 +727,16 @@ function focusArt(i) {
   if (i < 0 || i >= artItems.length) return;
   focused = i;
   const it = artItems[i];
-  const fov = THREE.MathUtils.degToRad(camera.fov);
+  const fov = THREE.MathUtils.degToRad(WALK_FOV);
   const panelW = isWide() ? 400 : 0;
   const viewH = isWide() ? window.innerHeight : window.innerHeight * 0.54;
   const effAspect = (window.innerWidth - panelW) / viewH;
   const fitH = (it.h + 0.5) / 2 / Math.tan(fov / 2) * (window.innerHeight / viewH);
   const fitW = (it.w + 0.7) / 2 / (Math.tan(fov / 2) * effAspect) * (window.innerHeight / viewH);
-  const dist = Math.max(1.3, fitH, fitW);
+  const fitDistance = Math.max(1.3, fitH, fitW);
+  const dist = Math.min(fitDistance, (it.normal.x ? ROOM_W : ROOM_D) - 0.8);
+  camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(fov / 2) * fitDistance / dist));
+  camera.updateProjectionMatrix();
   const p = it.center.clone().add(it.normal.clone().multiplyScalar(dist));
   const yaw = Math.atan2(it.normal.x, it.normal.z);
   // 모바일은 아래쪽 패널이 있으므로 시선을 살짝 위로 두지 않고 작품 중심을 화면 위쪽에 맞춤
@@ -638,6 +747,8 @@ function unfocus() {
   if (focused < 0) return;
   const it = artItems[focused];
   focused = -1; hideInfo();
+  camera.fov = WALK_FOV;
+  camera.updateProjectionMatrix();
   const p = it.center.clone().add(it.normal.clone().multiplyScalar(3.0));
   clampPos(p);
   moveTo({ x: p.x, z: p.z, y: EYE, pitch: 0 }, 0.9);
@@ -716,12 +827,19 @@ window.addEventListener("blur", () => { for (const k in keys) keys[k] = false; }
    UI
    ========================================================= */
 const $ = id => document.getElementById(id);
-function logoHTML() {
-  if (CFG.logoImage) return `<img src="${CFG.logoImage}" alt="${CFG.logo || ""}">`;
-  const span = document.createElement("span"); span.textContent = CFG.logo || "";
-  return `<span class="logo-mark"></span>${span.outerHTML}`;
+const topbarLogo = $("tb-logo");
+if (CFG.logoImage) {
+  const mark = document.createElement("span");
+  mark.className = "tb-logo-image";
+  mark.setAttribute("role", "img");
+  mark.setAttribute("aria-label", CFG.logo || "");
+  mark.style.setProperty("--logo-image", `url(${JSON.stringify(CFG.logoImage)})`);
+  topbarLogo.append(mark);
+} else {
+  const mark = document.createElement("span");
+  mark.className = "logo-mark";
+  topbarLogo.append(mark, CFG.logo || "");
 }
-$("tb-logo").innerHTML = logoHTML();
 $("ex-label").textContent = EX.label || "";
 $("ex-title").textContent = EX.title || "";
 $("ex-sub").textContent = EX.subtitle || "";
@@ -750,7 +868,9 @@ $("tb-title").textContent = EX.title || "";
 ARTS.forEach((a, i) => {
   const b = document.createElement("button");
   b.innerHTML = `<span class="num">${String(i + 1).padStart(2, "0")}</span><span><div class="t"></div><div class="a"></div></span>`;
-  b.querySelector(".t").textContent = a.title || ""; b.querySelector(".a").textContent = a.artist || "";
+  const title = b.querySelector(".t");
+  title.textContent = a.title || "";
+  b.querySelector(".a").textContent = a.artist || "";
   b.onclick = () => { toggleList(false); focusArt(i); };
   $("list").appendChild(b);
 });
@@ -763,7 +883,11 @@ function showInfo(i) {
   $("info-title").textContent = a.title || "";
   $("info-artist").textContent = a.artist || "";
   $("info-meta").innerHTML = "";
-  [a.year, a.medium, a.size].filter(Boolean).forEach(t => { const d = document.createElement("div"); d.textContent = t; $("info-meta").appendChild(d); });
+  for (const value of [a.medium, a.size].filter(Boolean)) {
+    const detail = document.createElement("div");
+    detail.textContent = value;
+    $("info-meta").appendChild(detail);
+  }
   $("info-desc").textContent = a.description || "";
   $("info").classList.add("on"); $("info").setAttribute("aria-hidden", "false");
   $("help").classList.remove("on");
@@ -776,52 +900,57 @@ $("info-prev").onclick = () => focusArt((focused - 1 + artItems.length) % artIte
 
 /* ---------- 입장 연출 ---------- */
 const introMusic = $("intro-music");
-const introMusicButton = $("intro-music-btn");
+function startMusic(audio, button, source, volume = 1) {
+  if (!source) return;
+  audio.src = source;
+  audio.volume = volume;
+  button.hidden = false;
 
-function setupIntroMusic() {
-  if (!CFG.introMusic) return;
-  introMusic.src = CFG.introMusic;
-  introMusic.volume = 0.45;
-  introMusicButton.hidden = false;
-  const updateButton = () => {
-    introMusicButton.textContent = introMusic.paused ? "음악 켜기" : "음악 끄기";
-    introMusicButton.setAttribute("aria-pressed", String(!introMusic.paused));
-  };
-  introMusic.addEventListener("play", updateButton);
-  introMusic.addEventListener("pause", updateButton);
-  introMusicButton.addEventListener("click", () => {
-    if (introMusic.paused) playIntroMusic();
-    else introMusic.pause();
-  });
-  playIntroMusic();
-}
+  function updateButton() {
+    button.textContent = audio.paused ? "음악 켜기" : "음악 끄기";
+    button.setAttribute("aria-pressed", String(!audio.paused));
+  }
 
-function playIntroMusic() {
-  introMusic.play().catch(error => {
-    if (error.name !== "NotAllowedError" && error.name !== "AbortError") {
-      introMusicButton.textContent = "음악 재생 다시 시도";
-    }
+  function play() {
+    audio.play().catch(error => {
+      if (error.name !== "NotAllowedError" && error.name !== "AbortError") {
+        button.textContent = "음악 재생 다시 시도";
+      }
+    });
+  }
+
+  audio.addEventListener("play", updateButton);
+  audio.addEventListener("pause", updateButton);
+  button.addEventListener("click", () => {
+    if (audio.paused) play();
+    else audio.pause();
   });
+  play();
 }
 
 function enter() {
   if (started) return;
   started = true;
   introMusic.pause();
+  startMusic($("gallery-music"), $("gallery-music-btn"), CFG.galleryMusic);
   $("intro").classList.add("hide");
   $("topbar").classList.add("on");
   setTimeout(() => $("help").classList.add("on"), 900);
   canvas.style.cursor = "grab";
-  moveTo({ z: Z_FRONT - 2.6, pitch: 0 }, 2.4);
+  const arrival = entranceView();
+  Object.assign(view, arrival, { z: arrival.z + 0.45 });
+  moveTo(arrival, 1.6);
 }
 $("enter-btn").onclick = enter;
 $("skip-btn").onclick = enter;
 
 function showIntroScene() {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const scene = $("intro-scene");
-  const color = getComputedStyle(scene).color;
-  const park = $("intro-park").getContext("2d");
+  $("intro-scene").classList.add("on");
+}
+
+function drawAmusementPark(parkCanvas, skyCanvas, color) {
+  const park = parkCanvas.getContext("2d");
   park.fillStyle = park.strokeStyle = color;
   const fill = path => park.fill(new Path2D(path));
   const stroke = (path, width) => {
@@ -875,7 +1004,7 @@ function showIntroScene() {
   fill("M0 389 H1000 V400 H0 Z");
 
   // 오른쪽 위 폭죽 실루엣
-  const sky = $("intro-sky").getContext("2d");
+  const sky = skyCanvas.getContext("2d");
   sky.fillStyle = color;
   sky.fill(new Path2D("M151 201 Q154 159 181 144 Q184 143 184 147 Q160 172 151 201 Z " +
     "M151 174 Q151 136 160 119 Q163 116 164 120 Q156 146 151 174 Z " +
@@ -899,13 +1028,12 @@ function showIntroScene() {
       sky.restore();
     }
   }
-  scene.classList.add("on");
 }
 
 function runIntro() {
   $("loading").classList.add("hide");
   if (CFG.showIntro === false) { $("intro").style.display = "none"; enter(); return; }
-  setupIntroMusic();
+  startMusic(introMusic, $("intro-music-btn"), CFG.introMusic, 0.45);
   showIntroScene();
   const logo = $("intro-logo"), main = $("intro-main");
   // 1) 로고와 기간  2) 타이틀과 설명

@@ -13,9 +13,10 @@
 window.GALLERY_CONFIG = {
   // 입장 화면
   logo: "그림공간",            // 로고 글자
-  logoImage: "",               // 로고 이미지 경로(있으면 글자 대신 사용)
+  logoImage: "grim-gonggan-wordmark.png",               // 로고 이미지 경로(있으면 글자 대신 사용)
   showIntro: true,             // false 면 입장 화면 없이 바로 전시장
   introMusic: "intro.m4a",
+  galleryMusic: "gallery-soft-v2.m4a",
   exhibition: {
     label: "THE 2ND ART EXHIBITION",
     title: "나의 놀이동산은 _____다.",
@@ -25,6 +26,10 @@ window.GALLERY_CONFIG = {
       "우리의 마음을 설레게 하는 것이 모여",
       "아이들의 취향과 설렘을 담아"
     ],
+    wallDescription:
+      "우리가 좋아하는 것들로 가득 채운 세상, 지금부터 펼쳐집니다.\n" +
+      "전시 기간 동안 매주 새로운 작품을 만나보실 수 있습니다.",
+    wallDescriptionEmphasis: "이번 주는 어떤 작품이 기다리고 있을까요?",
     descriptionEmphasis: "지금 내 마음속 1등은 바로 이것!",
     description:
       "이번 전시는 ‘나만의 취향’을 소개하는 시간입니다.\n" +
@@ -48,8 +53,9 @@ window.GALLERY_CONFIG = {
   artworks: [
     {
       title: "연필 초상",
+      year: "2026",
       medium: "종이에 연필",
-      width: 1.0,
+      width: 1.9, height: 2.375,
       image: "sketch-a4-portrait.png",
       frame: "black",
       description: "커다란 인형을 안고 있는 인물을 연필로 그린 작품입니다."
@@ -57,10 +63,10 @@ window.GALLERY_CONFIG = {
     {
       title: "기억의 정원",
       artist: "박서진",
-      year: "2023",
+      year: "2026",
       medium: "캔버스에 아크릴",
       size: "100.0 × 80.3 cm",
-      width: 1.0, height: 1.25,
+      width: 1.9, height: 2.375,
       image: "",
       sample: { style: "abstract", seed: 27, palette: ["#2f4a2a", "#c86b3c", "#e6c35c", "#7a3b2e", "#a8b58a"] },
       frame: "white",
@@ -70,10 +76,10 @@ window.GALLERY_CONFIG = {
     {
       title: "푸른 방",
       artist: "이도윤",
-      year: "2025",
+      year: "2026",
       medium: "린넨에 유채",
       size: "72.7 × 60.6 cm",
-      width: 0.85, height: 1.05,
+      width: 1.9, height: 2.375,
       image: "",
       sample: { style: "geometric", seed: 5, palette: ["#1d2f4f", "#3f6fa0", "#c9d6df", "#8a2f2f", "#e3c770"] },
       frame: "wood",
@@ -83,10 +89,10 @@ window.GALLERY_CONFIG = {
     {
       title: "오후의 해바라기",
       artist: "최윤아",
-      year: "2022",
+      year: "2026",
       medium: "캔버스에 유채",
       size: "90.9 × 72.7 cm",
-      width: 1.0, height: 1.2,
+      width: 1.9, height: 2.375,
       image: "",
       sample: { style: "abstract", seed: 83, palette: ["#e2b33c", "#6b4a1f", "#2f5d50", "#d87a2c", "#f1e2b8"] },
       frame: "gold",
@@ -96,10 +102,10 @@ window.GALLERY_CONFIG = {
     {
       title: "밤의 항구",
       artist: "정민호",
-      year: "2024",
+      year: "2026",
       medium: "한지에 채색",
       size: "130.0 × 89.4 cm",
-      width: 1.4, height: 0.95,
+      width: 1.9, height: 2.375,
       image: "",
       sample: { style: "landscape", seed: 42, palette: ["#0f1b2d", "#f0c060", "#3a5a78", "#1a1a22", "#b8c4cc"] },
       frame: "black",
@@ -107,17 +113,33 @@ window.GALLERY_CONFIG = {
         "불빛이 하나둘 켜지는 항구의 밤 풍경입니다. 물 위에 흔들리는 빛의 반사를 한지의 번짐으로 표현했습니다."
     },
     {
-      title: "숲의 숨",
-      artist: "한지우",
-      year: "2025",
-      medium: "캔버스에 유채",
-      size: "162.2 × 130.3 cm",
-      width: 1.5, height: 1.85,
+      title: "우리들의 놀이동산",
+      artist: "유치부 공동 작품",
+      year: "2026",
+      medium: "Mixed media on paper",
+      size: "110 × 80 cm",
+      width: 4.5, height: 4.5 * 80 / 110,
+      backWall: true,
+      centerOnWall: true,
+      wideLighting: true,
       image: "",
-      sample: { style: "abstract", seed: 101, palette: ["#2c4a2e", "#7ea35a", "#c45a3b", "#e8d27a", "#3d2b22"] },
+      blankUntilImage: true,
       frame: "white",
       description:
-        "빽빽한 숲속에서 들리는 바람과 잎의 소리를 색과 결로 옮겼습니다. 이번 전시의 마지막 작품으로, 관람을 마무리하며 잠시 숨을 고르는 자리입니다."
+        "아이디어가 돋보이는 유치부 단체 작품입니다.\n" +
+        "놀이동산 곳곳에 도둑이 숨어 있어요. 함께 숨은 그림 찾기를 해 볼까요?\n" +
+        "손에 땀을 쥐게 하는 롤러코스터에는 친구들이 많이 탔네요. 회전목마를 타기 위해 기다리는 사람들도 보이고, 급하게 화장실로 향하는 사람도 있어요! " +
+        "수채화 길에는 물이 흐르고, 츄러스, 탕후루, 소시지 가게에서는 맛있는 간식도 팔고 있답니다.\n" +
+        "아이들의 시선으로 바라본 놀이동산은 우리를 미소 짓게 하네요^^"
+    },
+    {
+      title: "작품 준비 중",
+      // 검은 액자의 테두리와 매트를 포함해 4번 액자의 바깥 크기와 맞춘다.
+      width: 1.9, height: 2.375,
+      matPadding: 0.025,
+      image: "",
+      blankUntilImage: true,
+      frame: "black"
     }
   ]
 };
