@@ -230,7 +230,13 @@ if (!CFG || !Array.isArray(CFG.artworks) || CFG.artworks.length === 0) {
 }
 const ARTS = CFG.artworks;
 // 캔버스 글자(캡션, 타이틀 벽)에 웹폰트가 적용되도록 잠깐 기다림
-if (document.fonts) await Promise.race([document.fonts.load("700 40px Pretendard"), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
+if (document.fonts) {
+  const wallFonts = Promise.all([
+    document.fonts.load("700 40px Pretendard"),
+    document.fonts.load("600 38px Pretendard")
+  ]);
+  await Promise.race([wallFonts, new Promise(resolve => setTimeout(resolve, 1500))]).catch(() => {});
+}
 const THEME = Object.assign({ wall: "#394861", floor: "#686868", ceiling: "#2a2d30", spotIntensity: 1, ambient: 1 }, CFG.theme || {});
 const EX = CFG.exhibition || {};
 
@@ -648,13 +654,12 @@ ARTS.forEach((art, i) => {
   g.fillStyle = accent;
   g.font = "700 54px Pretendard, 'Malgun Gothic', sans-serif"; g.fillText(EX.subtitle || "", 120, 470);
   g.font = "400 44px Pretendard, 'Malgun Gothic', sans-serif"; g.fillText(EX.period || "", 120, 560);
-  g.fillStyle = "rgba(236,230,216,0.7)";
+  g.fillStyle = "rgba(236,230,216,0.92)";
   const descriptionY = 680;
   const descriptionLineHeight = 62;
-  g.font = "300 38px Pretendard, 'Malgun Gothic', sans-serif";
+  g.font = "600 38px Pretendard, 'Malgun Gothic', sans-serif";
   const descriptionLines = wrapText(g, EX.wallDescription ?? EX.description ?? "", 120, descriptionY, 1800, descriptionLineHeight);
   if (EX.wallDescriptionEmphasis) {
-    g.font = "700 38px Pretendard, 'Malgun Gothic', sans-serif";
     wrapText(g, EX.wallDescriptionEmphasis, 120, descriptionY + descriptionLines * descriptionLineHeight, 1800, descriptionLineHeight);
   }
   const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 3), new THREE.MeshStandardMaterial({ map: canvasTex(cv), transparent: true, roughness: 1 }));
