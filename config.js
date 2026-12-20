@@ -52,65 +52,39 @@ window.GALLERY_CONFIG = {
   // 작품 목록 (순서대로 입구 → 안쪽, 왼쪽/오른쪽 번갈아 배치)
   artworks: [
     {
-      title: "연필 초상",
-      year: "2026",
-      medium: "종이에 연필",
+      title: "나의 놀이동산은 _____다.",
       width: 1.9, height: 2.375,
-      image: "sketch-a4-portrait.png",
-      frame: "black",
-      description: "커다란 인형을 안고 있는 인물을 연필로 그린 작품입니다."
+      image: "amusement-park-pair-1.jpg",
+      zoomable: true,
+      frame: "black"
     },
     {
-      title: "기억의 정원",
-      artist: "박서진",
-      year: "2026",
-      medium: "캔버스에 아크릴",
-      size: "100.0 × 80.3 cm",
+      title: "나의 놀이동산은 _____다.",
       width: 1.9, height: 2.375,
-      image: "",
-      sample: { style: "abstract", seed: 27, palette: ["#2f4a2a", "#c86b3c", "#e6c35c", "#7a3b2e", "#a8b58a"] },
-      frame: "white",
-      description:
-        "어린 시절 할머니 집 마당에 피어 있던 꽃과 잎을 기억에 의지해 다시 그렸습니다. 형태는 흐려졌지만 색은 또렷이 남아 있습니다."
+      image: "amusement-park-pair-2.jpg",
+      zoomable: true,
+      frame: "white"
     },
     {
-      title: "푸른 방",
-      artist: "이도윤",
-      year: "2026",
-      medium: "린넨에 유채",
-      size: "72.7 × 60.6 cm",
+      title: "나의 놀이동산은 _____다.",
       width: 1.9, height: 2.375,
-      image: "",
-      sample: { style: "geometric", seed: 5, palette: ["#1d2f4f", "#3f6fa0", "#c9d6df", "#8a2f2f", "#e3c770"] },
-      frame: "wood",
-      description:
-        "작은 방의 창과 벽, 그 위에 드리운 그림자를 색면으로 단순하게 나누었습니다. 비어 있는 공간이 주는 편안함에 대한 작업입니다."
+      image: "amusement-park-pair-3.jpg",
+      zoomable: true,
+      frame: "wood"
     },
     {
-      title: "오후의 해바라기",
-      artist: "최윤아",
-      year: "2026",
-      medium: "캔버스에 유채",
-      size: "90.9 × 72.7 cm",
+      title: "나의 놀이동산은 _____다.",
       width: 1.9, height: 2.375,
-      image: "",
-      sample: { style: "abstract", seed: 83, palette: ["#e2b33c", "#6b4a1f", "#2f5d50", "#d87a2c", "#f1e2b8"] },
-      frame: "gold",
-      description:
-        "늦은 오후의 햇빛을 머금은 해바라기를 두꺼운 붓질로 쌓아 올렸습니다. 시들어 가는 꽃잎에서도 여전히 남아 있는 생의 열기를 담고자 했습니다."
+      image: "amusement-park-pair-4.jpg",
+      zoomable: true,
+      frame: "gold"
     },
     {
-      title: "밤의 항구",
-      artist: "정민호",
-      year: "2026",
-      medium: "한지에 채색",
-      size: "130.0 × 89.4 cm",
+      title: "나의 놀이동산은 _____다.",
       width: 1.9, height: 2.375,
-      image: "",
-      sample: { style: "landscape", seed: 42, palette: ["#0f1b2d", "#f0c060", "#3a5a78", "#1a1a22", "#b8c4cc"] },
-      frame: "black",
-      description:
-        "불빛이 하나둘 켜지는 항구의 밤 풍경입니다. 물 위에 흔들리는 빛의 반사를 한지의 번짐으로 표현했습니다."
+      image: "amusement-park-pair-5.jpg",
+      zoomable: true,
+      frame: "black"
     },
     {
       title: "우리들의 놀이동산",
@@ -122,7 +96,19 @@ window.GALLERY_CONFIG = {
       backWall: true,
       centerOnWall: true,
       wideLighting: true,
-      image: "",
+      image: "our-amusement-park-tiff.png",
+      zoomable: true,
+      // 왼쪽 위에서 아래로 네 장, 오른쪽 위에서 아래로 네 장
+      detailImages: [
+        "amusement-park-6565.jpg?v=2",
+        "amusement-park-6566.jpg?v=2",
+        "amusement-park-6563.jpg",
+        "amusement-park-6564.jpg",
+        "amusement-park-6568.jpg?v=2",
+        "amusement-park-6573.jpg?v=2",
+        "amusement-park-6569.jpg",
+        "amusement-park-6572.jpg",
+      ],
       blankUntilImage: true,
       frame: "white",
       description:
@@ -133,12 +119,11 @@ window.GALLERY_CONFIG = {
         "아이들의 시선으로 바라본 놀이동산은 우리를 미소 짓게 하네요."
     },
     {
-      title: "작품 준비 중",
-      // 검은 액자의 테두리와 매트를 포함해 4번 액자의 바깥 크기와 맞춘다.
+      title: "나의 놀이동산은 _____다.",
       width: 1.9, height: 2.375,
       matPadding: 0.025,
-      image: "",
-      blankUntilImage: true,
+      image: "amusement-park-pair-7.jpg?v=2",
+      zoomable: true,
       frame: "black"
     }
   ]
