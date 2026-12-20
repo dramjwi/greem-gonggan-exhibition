@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
-<title>그림공간 · 가상 전시장</title>
+<title>그림공간 전시회</title>
+<meta property="og:title" content="그림공간 전시회" />
+<meta name="twitter:title" content="그림공간 전시회" />
 <meta name="claude:search" content="An interactive 3D virtual art gallery built with Three.js. Visitors see an intro screen with the exhibition title, then walk through a dark-walled room with spotlit paintings using drag and WASD keys. Clicking a painting moves the camera in front of it and opens a panel with its title, artist and description. Similar to an online exhibition space or virtual museum tour.">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css" />
@@ -295,7 +297,7 @@
     <img id="art-viewer-image" alt="" draggable="false" />
   </div>
 </dialog>
-<script src="config.js?v=48"></script>
+<script src="config.js?v=49"></script>
 <script type="importmap">
   { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }
 </script>
@@ -338,7 +340,8 @@ const ART_Y = 1.6;         // 작품 중심 높이
 const preferredBackArt = ARTS.findIndex(art => art.backWall);
 const backArtIndex = preferredBackArt >= 0 ? preferredBackArt : ARTS.length - 1;
 const sideArts = ARTS.length - 1;               // 정면 벽 작품을 제외한 수
-const rows = Math.max(1, Math.ceil(sideArts / 2));
+const aroundRoom = CFG.artworkOrder === "around-room";
+const rows = Math.max(1, aroundRoom ? Math.max(backArtIndex, sideArts - backArtIndex) : Math.ceil(sideArts / 2));
 const ROOM_D = 8 + (rows - 1) * SPACING;        // 깊이
 const Z_FRONT = ROOM_D / 2;                      // 입구 쪽 벽
 const Z_BACK = -ROOM_D / 2;                      // 안쪽 정면 벽
@@ -678,7 +681,12 @@ ARTS.forEach((art, i) => {
     normal = new THREE.Vector3(0, 0, 1);
   } else {
     const sideIndex = i > backArtIndex ? i - 1 : i;
-    const row = Math.floor(sideIndex / 2), left = sideIndex % 2 === 0;
+    let row = Math.floor(sideIndex / 2), left = sideIndex % 2 === 0;
+    if (aroundRoom) {
+      // 제목 벽을 바라볼 때 오른쪽이 전시장 좌표의 -X 방향이다.
+      left = i < backArtIndex;
+      row = left ? i : ARTS.length - 1 - i;
+    }
     const z = Z_FRONT - 3.6 - row * SPACING;
     const centerY = ROOM_H / 2;
     pos = new THREE.Vector3(left ? -ROOM_W / 2 + 0.02 : ROOM_W / 2 - 0.02, centerY, z);

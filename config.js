@@ -49,7 +49,8 @@ window.GALLERY_CONFIG = {
     ambient: 1.0          // 전체 밝기 배율
   },
 
-  // 작품 목록 (순서대로 입구 → 안쪽, 왼쪽/오른쪽 번갈아 배치)
+  // 제목 벽 오른쪽에서 안쪽 벽을 돌아 제목 벽 왼쪽까지 관람 순서대로 배치
+  artworkOrder: "around-room",
   artworks: [
     {
       title: "나의 놀이동산은 _____다.",
@@ -61,23 +62,9 @@ window.GALLERY_CONFIG = {
     {
       title: "나의 놀이동산은 _____다.",
       width: 1.9, height: 2.375,
-      image: "amusement-park-pair-2.jpg",
-      zoomable: true,
-      frame: "white"
-    },
-    {
-      title: "나의 놀이동산은 _____다.",
-      width: 1.9, height: 2.375,
       image: "amusement-park-pair-3.jpg",
       zoomable: true,
       frame: "wood"
-    },
-    {
-      title: "나의 놀이동산은 _____다.",
-      width: 1.9, height: 2.375,
-      image: "amusement-park-pair-4.jpg",
-      zoomable: true,
-      frame: "gold"
     },
     {
       title: "나의 놀이동산은 _____다.",
@@ -125,6 +112,20 @@ window.GALLERY_CONFIG = {
       image: "amusement-park-pair-7.jpg?v=2",
       zoomable: true,
       frame: "black"
+    },
+    {
+      title: "나의 놀이동산은 _____다.",
+      width: 1.9, height: 2.375,
+      image: "amusement-park-pair-4.jpg",
+      zoomable: true,
+      frame: "gold"
+    },
+    {
+      title: "나의 놀이동산은 _____다.",
+      width: 1.9, height: 2.375,
+      image: "amusement-park-pair-2.jpg",
+      zoomable: true,
+      frame: "white"
     }
   ]
 };
