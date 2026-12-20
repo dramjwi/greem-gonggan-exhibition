@@ -124,7 +124,8 @@
     transform: translateX(100%); transition: transform 0.55s cubic-bezier(.2,.7,.2,1); }
   #info.on { transform: none; }
   #info-content { display: contents; }
-  #info-zoom { margin-top: 10px; padding: 5px 10px; align-self: flex-start; border: 1px solid var(--line); font-size: 13px; }
+  .info-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; }
+  #info-zoom { padding: 7px 10px; min-height: 34px; border: 1px solid var(--line); font-size: 13px; color: var(--accent); }
   #art-viewer { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0;
     border: 0; background: #0d1018; color: var(--ink); }
   #art-viewer[open] { display: flex; flex-direction: column; }
@@ -160,6 +161,18 @@
   }
   @media (max-width: 900px) {
     body.focus #topbar .tb-actions, body.focus #list { margin-right: 0; }
+    #topbar { padding: 8px 12px; }
+    #topbar .tb-actions { justify-content: flex-end; gap: 4px; margin-left: auto; }
+    #topbar .tb-btn { min-height: 44px; white-space: nowrap; }
+    #guide-btn, #gallery-music-btn { width: 44px; padding: 0; }
+    #gallery-music-btn { position: relative; font-size: 0; }
+    #gallery-music-btn::before { content: "♪"; font-size: 19px; }
+    #gallery-music-btn[aria-pressed="false"]::after { content: ""; position: absolute; inset: 50% auto auto 13px;
+      width: 18px; border-top: 1px solid currentColor; transform: rotate(-45deg); }
+    #list { right: 12px; width: min(290px, calc(100vw - 24px)); }
+    .info-actions { padding-right: 38px; }
+    #info h2 { overflow-wrap: anywhere; }
+    #info-zoom { min-height: 40px; }
     #info { top: auto; left: 0; width: auto; height: 46vh; padding: 28px 24px 20px; border-left: 0; border-top: 1px solid var(--line);
       transform: translateY(100%); }
     #info.long-description { height: min(60vh, 350px); height: min(60dvh, 350px); padding-top: 20px; }
@@ -254,11 +267,13 @@
 <!-- 작품 설명 -->
 <aside id="info" aria-hidden="true">
   <button class="close" id="info-close" aria-label="닫기">×</button>
-  <div id="info-content">
+  <div class="info-actions">
     <div class="count" id="info-count"></div>
+    <button id="info-zoom" hidden>작품 확대 보기</button>
+  </div>
+  <div id="info-content">
     <h2 id="info-title"></h2>
     <div class="artist" id="info-artist"></div>
-    <button id="info-zoom" hidden>작품 확대 보기</button>
     <div class="meta" id="info-meta"></div>
     <p class="desc" id="info-desc"></p>
   </div>
@@ -838,7 +853,7 @@ function focusArt(i) {
   const panelW = isWide() ? 400 : 0;
   const info = $("info");
   info.classList.toggle("long-description", (it.art.description || "").length > 230);
-  const viewH = isWide() ? window.innerHeight : Math.max(1, window.innerHeight - info.offsetHeight);
+  const viewH = isWide() ? window.innerHeight : Math.max(1, window.innerHeight - info.offsetHeight - $("topbar").offsetHeight);
   const effAspect = (window.innerWidth - panelW) / viewH;
   const fitH = (it.h + 0.5) / 2 / Math.tan(fov / 2) * (window.innerHeight / viewH);
   const displayWidth = it.art.detailImages ? DETAIL_FRAME_X * 2 + DETAIL_FRAME_WIDTH : it.w;
@@ -898,8 +913,9 @@ canvas.addEventListener("pointermove", e => {
   if (e.pointerType === "mouse") {
     const hit = pickArt(e);
     canvas.style.cursor = hit ? "pointer" : (focused >= 0 ? "default" : "grab");
-    if (hit && (hit.detailImage || focused < 0)) {
-      tip.textContent = hit.detailImage ? "사진 확대" : `${artItems[hit.index].art.title} — 클릭해서 감상`;
+    const canZoom = hit && (hit.detailImage || (hit.index === focused && ARTS[focused].image));
+    if (hit && (canZoom || focused < 0)) {
+      tip.textContent = canZoom ? "사진 확대" : `${artItems[hit.index].art.title} — 클릭해서 감상`;
       tip.style.left = e.clientX + "px"; tip.style.top = e.clientY + "px"; tip.style.opacity = 1;
     } else tip.style.opacity = 0;
   }
@@ -913,6 +929,7 @@ canvas.addEventListener("pointerup", e => {
     tip.style.opacity = 0;
     if (hit.detailImage) openArtViewer(hit.parentArt, hit.detailImage);
     else if (hit.index !== focused) focusArt(hit.index);
+    else if (ARTS[focused].image) openArtViewer(ARTS[focused]);
     return;
   }
   if (focused >= 0) { unfocus(); return; }
@@ -1003,7 +1020,7 @@ function showInfo(i) {
     detail.textContent = value;
     $("info-meta").appendChild(detail);
   }
-  $("info-zoom").hidden = !(a.zoomable && a.image);
+  $("info-zoom").hidden = !a.image;
   $("info-desc").textContent = a.description || "";
   $("info-content").scrollTop = 0;
   $("info-desc").scrollTop = 0;
@@ -1327,7 +1344,7 @@ function tick() {
   const W = window.innerWidth, H = window.innerHeight;
   if (viewShift > 0.001) {
     if (isWide()) camera.setViewOffset(W, H, 200 * viewShift, 0, W, H);
-    else camera.setViewOffset(W, H, 0, $("info").offsetHeight * 0.5 * viewShift, W, H);
+    else camera.setViewOffset(W, H, 0, ($("info").offsetHeight - $("topbar").offsetHeight) * 0.5 * viewShift, W, H);
   } else camera.clearViewOffset();
 
   camera.position.set(view.x, view.y, view.z);
